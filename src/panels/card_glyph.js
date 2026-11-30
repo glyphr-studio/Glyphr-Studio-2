@@ -188,39 +188,45 @@ export function makeCard_itemNavigation(item) {
 
 	// previous Item
 	let previousItem = getAdjacentItem(item, -1);
-	let previousItemName = editor.project.getItemName(previousItem.id, true);
-	let previousButton = makeElement({
-		tag: 'fancy-button',
-		className: 'thumbnail-button button-left',
-		attributes: { minimal: '' },
-		title: `Navigate to:\n${previousItemName}\n${previousItem.id}`,
-	});
+	let previousButton = makeElement({ tag: 'div' });
+	if (previousItem?.id) {
+		let previousItemName = editor.project.getItemName(previousItem.id, true);
+		previousButton = makeElement({
+			tag: 'fancy-button',
+			className: 'thumbnail-button button-left',
+			attributes: { minimal: '' },
+			title: `Navigate to:\n${previousItemName}\n${previousItem.id}`,
+		});
 
-	if (isKern) previousButton.innerHTML += '<div>&#x2b60;</div>';
-	else previousButton.innerHTML += project.makeItemThumbnail(previousItem, 24);
-	previousButton.innerHTML += '<span>Previous&nbsp;item</span>';
-	previousButton.addEventListener('click', () => {
-		editor.selectedItemID = previousItem.id;
-		editor.history.addState(`Navigated to ${previousItemName}`);
-	});
+		if (isKern) previousButton.innerHTML += '<div>&#x2b60;</div>';
+		else previousButton.innerHTML += project.makeItemThumbnail(previousItem, 24);
+		previousButton.innerHTML += '<span>Previous&nbsp;item</span>';
+		previousButton.addEventListener('click', () => {
+			editor.selectedItemID = previousItem.id;
+			editor.history.addState(`Navigated to ${previousItemName}`);
+		});
+	}
 
 	// next Item
 	let nextItem = getAdjacentItem(item, 1);
-	let nextItemName = editor.project.getItemName(nextItem.id, true);
-	let nextButton = makeElement({
-		tag: 'fancy-button',
-		className: 'thumbnail-button button-right',
-		attributes: { minimal: '' },
-		title: `Navigate to:\n${nextItemName}\n${nextItem.id}`,
-	});
+	let nextButton = makeElement({ tag: 'div' });
+	if (nextItem?.id) {
+		let nextItemName = editor.project.getItemName(nextItem.id, true);
+		nextButton = makeElement({
+			tag: 'fancy-button',
+			className: 'thumbnail-button button-right',
+			attributes: { minimal: '' },
+			title: `Navigate to:\n${nextItemName}\n${nextItem.id}`,
+		});
 
-	nextButton.innerHTML += '<span>Next&nbsp;item</span>';
-	if (isKern) nextButton.innerHTML += '<div>&#x2b62;</div>';
-	else nextButton.innerHTML += project.makeItemThumbnail(nextItem, 24);
-	nextButton.addEventListener('click', () => {
-		editor.selectedItemID = nextItem.id;
-		editor.history.addState(`Navigated to ${nextItemName}`);
-	});
+		nextButton.innerHTML += '<span>Next&nbsp;item</span>';
+		if (isKern) nextButton.innerHTML += '<div>&#x2b62;</div>';
+		else nextButton.innerHTML += project.makeItemThumbnail(nextItem, 24);
+		nextButton.addEventListener('click', () => {
+			editor.selectedItemID = nextItem.id;
+			editor.history.addState(`Navigated to ${nextItemName}`);
+		});
+	}
 
 	addAsChildren(wrapper, [previousButton, textToNode('<span></span>'), nextButton]);
 
