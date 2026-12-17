@@ -52,5 +52,8 @@
 		"bezier-boolean": "^1.0.6",
 		"brotli-wasm": "^3.0.1",
 		"eslint": "^10.8.0"
+	},
+	"volta": {
+		"node": "24.15.0"
 	}
 }
