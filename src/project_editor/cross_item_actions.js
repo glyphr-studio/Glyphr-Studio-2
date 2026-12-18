@@ -25,7 +25,7 @@ export function glyphChanged(glyph) {
 	// log(`glyphChanged`, 'start');
 	// log(glyph);
 	if (glyph?.cache) glyph.cache = {};
-	if (glyph.constructor.name !== 'Glyph') {
+	if (!(glyph instanceof Glyph)) {
 		// log(`glyphChanged`, 'end');
 		return;
 	}
@@ -36,12 +36,12 @@ export function glyphChanged(glyph) {
 		if (itemID !== glyph.id) {
 			const item = project.getItem(itemID);
 			if (item) {
-				glyphChanged(item);
 				if (item.shapes) {
 					item.shapes.forEach((shape) => {
 						if (shape.objType === 'ComponentInstance') shape.cache = {};
 					});
 				}
+				glyphChanged(item);
 			}
 		}
 	});

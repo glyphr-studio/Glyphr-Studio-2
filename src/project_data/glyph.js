@@ -1,7 +1,6 @@
 import { hexesToChars, isHex } from '../common/character_ids.js';
 import {
 	calculateDeltasFromTransform,
-	hasNonValues,
 	numSan,
 	parseNumber,
 	remove,
@@ -453,18 +452,12 @@ export class Glyph extends GlyphElement {
 		// log(newShape);
 		if (!newShape) return;
 		if (!Array.isArray(this._shapes)) this._shapes = [];
-		if (newShape?.link) {
-			// log(`hydrating ci - name: ${newShape.name}`);
-			newShape.parent = this;
-			this._shapes.push(new ComponentInstance(newShape));
-		} else {
-			// log(`hydrating path - name: ${newShape.name}`);
-			newShape.parent = this;
-			this._shapes.push(new Path(newShape));
-		}
+		const shape = newShape.link ? new ComponentInstance(newShape) : new Path(newShape);
+		shape.parent = this;
+		this._shapes.push(shape);
 		this.changed();
 		// log(`Glyph.addOneShape`, 'end');
-		return this._shapes.at(-1);
+		return shape;
 	}
 
 	/**
@@ -877,8 +870,7 @@ export class Glyph extends GlyphElement {
 
 			// If everything worked, delete original paths and add new ones
 			if (Array.isArray(combineResult)) {
-				this.shapes = [];
-				combineResult.forEach((shape) => this.shapes.push(shape));
+				this.shapes = combineResult;
 				// log(`Combine shapes for ${this.name}: unite complete!`, 2000);
 			} else {
 				// log(`Combine shapes error for ${this.name}:<br>${combineResult}`, 2000);
@@ -967,24 +959,11 @@ export class Glyph extends GlyphElement {
 	// --------------------------------------------------------------
 
 	get maxes() {
-		// log('Glyph GET maxes', 'start');
-		// log('cache before');
-		if (!this.cache.maxes) {
-			// log('detected no maxes cache');
+		const { maxes, shapeCount } = this.cache;
+		// Some editing operations remove shapes directly from the array.
+		if (!maxes?.isValid || isAllZeros(maxes) || shapeCount !== this.shapes.length) {
 			this.recalculateGlyphMaxes();
-		} else if (hasNonValues(this.cache.maxes)) {
-			// log('detected hasNonValues');
-			this.recalculateGlyphMaxes();
-		} else if (isAllZeros(this.cache.maxes)) {
-			// log('detected all values zero');
-			this.recalculateGlyphMaxes();
-		} else {
-			// log('NO DETECTION to recalculate');
 		}
-
-		// log('cache after');
-		// log(json(this.cache, true));
-		// log('Glyph GET maxes', 'end');
 		return this.cache.maxes;
 	}
 
@@ -1003,6 +982,7 @@ export class Glyph extends GlyphElement {
 		}
 
 		this.cache.maxes = new Maxes(overallMaxes);
+		this.cache.shapeCount = this.shapes.length;
 		// log(`result`);
 		// log(this.cache);
 		// log(`recalculateGlyphMaxes`, 'end');

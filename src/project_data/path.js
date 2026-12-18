@@ -2,7 +2,6 @@ import {
 	calculateDeltaAngle,
 	calculateDeltasFromTransform,
 	clone,
-	hasNonValues,
 	numSan,
 	parseNumber,
 	rad,
@@ -264,26 +263,10 @@ export class Path extends GlyphElement {
 	 * @returns {Maxes}
 	 */
 	get maxes() {
-		// log('Path GET maxes', 'start');
-		// log('cache before');
-		// log(json(this.cache, true));
-
-		if (!this.cache.maxes) {
-			// log('detected no maxes cache');
+		const maxes = this.cache.maxes;
+		if (!maxes?.isValid || isAllZeros(maxes)) {
 			this.recalculateMaxes();
-		} else if (hasNonValues(this.cache.maxes)) {
-			// log('detected hasNonValues');
-			this.recalculateMaxes();
-		} else if (isAllZeros(this.cache.maxes)) {
-			// log('detected all values zero');
-			this.recalculateMaxes();
-		} else {
-			// log('NO DETECTION to recalculate');
 		}
-
-		// log('cache after');
-		// log(json(this.cache, true));
-		// log('Path GET maxes', 'end');
 		return new Maxes(this.cache.maxes);
 	}
 
@@ -321,6 +304,7 @@ export class Path extends GlyphElement {
 	 * @param {Array} newPathPoints - array of Path Points
 	 */
 	set pathPoints(newPathPoints) {
+		if (this._pathPoints) this.changed();
 		this._pathPoints = [];
 
 		if (newPathPoints && newPathPoints.length) {
@@ -937,8 +921,7 @@ export class Path extends GlyphElement {
 		const polySegment = this.makePolySegment();
 		polySegment.splitSegmentsAtIntersections();
 		const newPath = polySegment.path;
-		// this._pathPoints = clone(newPath.pathPoints);
-		this._pathPoints = newPath.pathPoints;
+		this.pathPoints = newPath.pathPoints;
 	}
 
 	/**
@@ -1201,6 +1184,7 @@ export class Path extends GlyphElement {
 		// Insert
 		ppn.parent = this;
 		this.pathPoints.splice(pp2i, 0, ppn);
+		this.changed();
 
 		// log(`\n⮟ppn⮟`);
 		// log(ppn);

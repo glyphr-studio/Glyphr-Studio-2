@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { round } from '../../common/functions.js';
 import {
 	findCrossingLineSegmentIntersections,
@@ -159,6 +159,21 @@ describe('Segment', () => {
 
 	it('maxes getter', () => {
 		expect(sampleSegment().maxes.xMax).toBe(200);
+	});
+
+	it('reuses bounds until an endpoint or handle coordinate changes directly', () => {
+		const segment = sampleSegment();
+		const recalculate = vi.spyOn(segment, 'recalculateMaxes');
+		expect(segment.maxes.xMin).toBe(0);
+		expect(segment.maxes.yMax).toBe(200);
+		expect(recalculate).not.toHaveBeenCalled();
+
+		segment.p4x = 300;
+		expect(segment.maxes.xMax).toBe(300);
+		segment.p3y = 400;
+		expect(segment.maxes.yMax).toBeGreaterThan(200);
+		expect(segment.maxes.xMax).toBe(300);
+		expect(recalculate).toHaveBeenCalledTimes(2);
 	});
 
 	it('valuesAsArray getter', () => {

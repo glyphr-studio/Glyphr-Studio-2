@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { clone } from '../../common/functions.js';
 import { samples } from '../../samples/samples.js';
 import { Glyph } from '../glyph.js';
@@ -218,6 +218,43 @@ describe('Glyph - Getters and Setters', () => {
 	it('get maxes', () => {
 		const g = multiTriangleGlyph();
 		expect(g.maxes.yMax).toBe(950);
+	});
+
+	it('reuses glyph and path bounds until a point or handle moves', () => {
+		const glyph = multiTriangleGlyph();
+		const path = glyph.shapes[1];
+		const point = path.pathPoints[1];
+		const glyphRecalc = vi.spyOn(glyph, 'recalculateGlyphMaxes');
+		const pathRecalc = vi.spyOn(path, 'recalculateMaxes');
+
+		expect(glyph.maxes.yMax).toBe(950);
+		expect(glyph.maxes.yMin).toBe(20);
+		expect(path.maxes.yMin).toBe(600);
+		expect(glyphRecalc).toHaveBeenCalledTimes(1);
+		expect(pathRecalc).toHaveBeenCalledTimes(1);
+
+		point.p.y = 1000;
+		expect(glyph.maxes.yMax).toBe(1000);
+		point.h2.y = 1500;
+		expect(glyph.maxes.yMax).toBeGreaterThan(1000);
+		expect(glyphRecalc).toHaveBeenCalledTimes(3);
+		expect(pathRecalc).toHaveBeenCalledTimes(3);
+	});
+
+	it('keeps edits connected to the original glyph after copying it', () => {
+		const glyph = multiTriangleGlyph();
+		const copy = new Glyph(glyph);
+		expect(glyph.maxes.yMax).toBe(950);
+		glyph.shapes[1].pathPoints[1].p.y = 1200;
+		expect(glyph.maxes.yMax).toBe(1200);
+		expect(copy.maxes.yMax).toBe(950);
+	});
+
+	it('updates cached bounds when a shape is removed in place', () => {
+		const glyph = multiTriangleGlyph();
+		expect(glyph.maxes.yMax).toBe(950);
+		glyph.shapes.splice(1, 1);
+		expect(glyph.maxes.yMax).toBe(600);
 	});
 });
 

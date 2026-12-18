@@ -1,11 +1,4 @@
-import {
-	clone,
-	hasNonValues,
-	isVal,
-	parseNumber,
-	round,
-	xyPointsAreClose,
-} from '../common/functions.js';
+import { clone, isVal, parseNumber, round, xyPointsAreClose } from '../common/functions.js';
 import { GlyphElement } from './glyph_element.js';
 import { Maxes } from './maxes.js';
 import { XYPoint } from './xy_point.js';
@@ -180,7 +173,13 @@ export class Segment extends GlyphElement {
 	 * @returns {Maxes}
 	 */
 	get maxes() {
-		if (!this.cache.maxes || hasNonValues(this.cache.maxes)) {
+		const { maxes, maxesCoordinates } = this.cache;
+		// Segment coordinates can be edited directly without calling changed().
+		if (
+			!maxes?.isValid ||
+			!maxesCoordinates ||
+			this.valuesAsArray.some((value, i) => value !== maxesCoordinates[i])
+		) {
 			this.recalculateMaxes();
 		}
 
@@ -215,8 +214,8 @@ export class Segment extends GlyphElement {
 	 * @returns {Path} - reference to this Segment
 	 */
 	set maxes(maxes) {
-		this.cache.maxes = {};
 		this.cache.maxes = new Maxes(maxes);
+		this.cache.maxesCoordinates = this.valuesAsArray;
 	}
 
 	// --------------------------------------------------------------

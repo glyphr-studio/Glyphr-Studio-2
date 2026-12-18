@@ -123,6 +123,15 @@ export class Maxes extends GlyphElement {
 	}
 
 	/**
+	 * Unset coordinates use the safe integer limits as placeholders.
+	 */
+	get isValid() {
+		return [this.xMin, this.xMax, this.yMin, this.yMax].every(
+			(value) => Number.isFinite(value) && Math.abs(value) < Number.MAX_SAFE_INTEGER
+		);
+	}
+
+	/**
 	 * Figures out the center of the bounding box
 	 * @returns {Object} x/y point
 	 */

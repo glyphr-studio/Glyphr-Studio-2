@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { getCurrentProject } from '../../app/main';
 import { rectPathFromMaxes } from '../../edit_canvas/tools/new_basic_path';
 import { Glyph } from '../../project_data/glyph';
-import { makeGlyphSVGforExport } from '../cross_item_actions';
+import { glyphChanged, makeGlyphSVGforExport } from '../cross_item_actions';
 
 describe;
 
@@ -10,6 +11,35 @@ testGlyph.shapes = [
 	rectPathFromMaxes({ xMin: 0, xMax: 10, yMin: 0, yMax: 10 }),
 	rectPathFromMaxes({ xMin: 5, xMax: 15, yMin: 5, yMax: 15 }),
 ];
+
+describe('glyphChanged', () => {
+	it('refreshes component instances before recalculating the containing glyph bounds', () => {
+		const project = getCurrentProject();
+		const source = new Glyph({
+			id: 'comp-source',
+			usedIn: ['glyph-0x41'],
+			shapes: [rectPathFromMaxes({ xMin: 0, xMax: 10, yMin: 0, yMax: 10 })],
+		});
+		const target = new Glyph({
+			id: 'glyph-0x41',
+			parent: project,
+			shapes: [{ link: source.id }],
+		});
+		const lookup = vi.spyOn(project, 'getItem').mockImplementation((id) => {
+			if (id === source.id) return source;
+			if (id === target.id) return target;
+			return false;
+		});
+		try {
+			expect(target.maxes.xMax).toBe(10);
+			source.shapes[0].updateShapePosition(20, 0);
+			glyphChanged(source);
+			expect(target.maxes.xMax).toBe(30);
+		} finally {
+			lookup.mockRestore();
+		}
+	});
+});
 
 describe('makeGlyphSVGforExport', () => {
 	it('makeGlyphSVGforExport', () => {
