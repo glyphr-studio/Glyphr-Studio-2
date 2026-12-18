@@ -17,7 +17,7 @@ import { PathPoint } from '../project_data/path_point.js';
 import { enabledQualityChecks } from '../project_editor/quality_checks.js';
 import { cXsX, cYsY, sXcX, sYcY } from './edit_canvas.js';
 import { eventHandlerData } from './events.js';
-import { canResize } from './events_mouse.js';
+import { canResize, getResizeState } from './events_mouse.js';
 
 // --------------------------------------------------------------
 // Common size stuff
@@ -37,18 +37,16 @@ let multiSelectThickness = 3;
 // --------------------------------------------------------------
 
 /**
- * Gets the bounding box for the currently selected shape(s)
- * and draws the bounding box for it (but no affordances).
+ * Draw the selection box and its handles using the same measurements.
  * @param {CanvasRenderingContext2D} ctx - canvas context
  * @returns nothing
  */
-export function computeAndDrawBoundingBox(ctx) {
-	const editor = getCurrentProjectEditor();
-	let msShapes = editor.multiSelect.shapes;
-	if (msShapes.length < 1) return;
-	let maxes = msShapes.maxes;
-	let style = computeSelectionStyle();
-	drawBoundingBox(ctx, maxes, style.thickness, style.accent);
+export function computeAndDrawBoundingBoxWithHandles(ctx) {
+	if (!getCurrentProjectEditor().multiSelect.shapes.length) return;
+	const state = getResizeState();
+	const { thickness, accent } = computeSelectionStyle();
+	const bb = drawBoundingBox(ctx, state.maxes, thickness, accent);
+	drawBoundingBoxHandles(ctx, bb, state, thickness, accent);
 }
 
 /**
@@ -61,20 +59,6 @@ export function computeAndDrawRotationAffordance(ctx) {
 	let style = computeSelectionStyle();
 	drawRotationAffordance(ctx, style.accent, style.thickness);
 	// log(`computeAndDrawRotationAffordance`, 'end');
-}
-
-/**
- * Draws the resize handle squares around the bounding box.
- * @param {CanvasRenderingContext2D} ctx - canvas context
- * @returns nothing
- */
-export function computeAndDrawBoundingBoxHandles(ctx) {
-	const editor = getCurrentProjectEditor();
-	let msShapes = editor.multiSelect.shapes;
-	if (msShapes.length < 1) return;
-	let maxes = msShapes.maxes;
-	let style = computeSelectionStyle();
-	drawBoundingBoxHandles(ctx, maxes, style.thickness, style.accent);
 }
 
 /**
@@ -108,6 +92,7 @@ function computeSelectionStyle() {
  * @param {Object | Maxes} maxes - dimensions to draw
  * @param {Number =} thickness - how thick the box line should be
  * @param {String =} accent - color for the box
+ * @returns {Object} - bounding box and handle positions on the canvas
  */
 export function drawBoundingBox(ctx, maxes, thickness, accent) {
 	// log(`drawBoundingBox`, 'start');
@@ -126,18 +111,19 @@ export function drawBoundingBox(ctx, maxes, thickness, accent) {
 	ctx.lineWidth = thickness || 1;
 	ctx.strokeRect(bb.leftX, bb.bottomY, w, h);
 	// log(`drawBoundingBox`, 'end');
+	return bb;
 }
 
 /**
  * Draws resize handle boxes around the bounding box
  * @param {CanvasRenderingContext2D} ctx - canvas context
- * @param {Object | Maxes} maxes - dimensions to draw
+ * @param {Object} bb - bounding box and handle positions on the canvas
+ * @param {ReturnType<typeof getResizeState>} state - selection in glyph coordinates
  * @param {Number} thickness - how thick the box line should be
  * @param {String} accent - color for the box
  */
-function drawBoundingBoxHandles(ctx, maxes, thickness, accent) {
+function drawBoundingBoxHandles(ctx, bb, state, thickness, accent) {
 	// log(`drawBoundingBoxHandles`, 'start');
-	let bb = getBoundingBoxAndHandleDimensions(maxes, thickness);
 	ctx.fillStyle = pointFill;
 	ctx.lineWidth = 1;
 	ctx.strokeStyle = accent;
@@ -158,26 +144,9 @@ function drawBoundingBoxHandles(ctx, maxes, thickness, accent) {
 		});
 	}
 
-	//upper left
-	if (canResize('nw')) drawSquareHandle(ctx, bb.nw);
-	//top
-	if (canResize('n')) drawSquareHandle(ctx, bb.n);
-	//upper right
-	if (canResize('ne')) drawSquareHandle(ctx, bb.ne);
-	// right
-	if (canResize('e')) drawSquareHandle(ctx, bb.e);
-	// baseline right
-	if (canResize('be')) drawSquareHandle(ctx, bb.be);
-	//lower right
-	if (canResize('se')) drawSquareHandle(ctx, bb.se);
-	//bottom
-	if (canResize('s')) drawSquareHandle(ctx, bb.s);
-	//lower left
-	if (canResize('sw')) drawSquareHandle(ctx, bb.sw);
-	//baseline left
-	if (canResize('bw')) drawSquareHandle(ctx, bb.bw);
-	//left
-	if (canResize('w')) drawSquareHandle(ctx, bb.w);
+	for (const handle of ['nw', 'n', 'ne', 'e', 'be', 'se', 's', 'sw', 'bw', 'w']) {
+		if (canResize(handle, state)) drawSquareHandle(ctx, bb[handle]);
+	}
 	// //Center Dot
 	// ctx.fillRect(bb.midX, bb.midY, ps, ps);
 	// ctx.strokeRect(bb.midX, bb.midY, ps, ps);

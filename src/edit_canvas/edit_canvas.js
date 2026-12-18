@@ -8,8 +8,7 @@ import { gridColor, guideColorDark, guideColorLight, guideColorMedium } from '..
 import { runQualityChecksForItem } from '../project_editor/quality_checks.js';
 import { drawCharacterKernExtra, drawContextCharacters } from './context_characters.js';
 import {
-	computeAndDrawBoundingBox,
-	computeAndDrawBoundingBoxHandles,
+	computeAndDrawBoundingBoxWithHandles,
 	computeAndDrawDragToSelectBox,
 	computeAndDrawPathPointHandles,
 	computeAndDrawPathPoints,
@@ -226,8 +225,7 @@ export class EditCanvas extends HTMLElement {
 				if (ehd.handle === 'rotate') {
 					computeAndDrawRotationAffordance(ctx);
 				} else {
-					computeAndDrawBoundingBox(ctx);
-					computeAndDrawBoundingBoxHandles(ctx);
+					computeAndDrawBoundingBoxWithHandles(ctx);
 				}
 			} else if (editMode === 'pathEdit') {
 				drawSelectedPathOutline(ctx, view);

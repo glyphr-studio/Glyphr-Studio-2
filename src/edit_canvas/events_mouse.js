@@ -396,32 +396,32 @@ export function checkForMouseOverHotspot(x, y) {
 }
 
 /**
- * Given a selected shape, and a specified handle,
- * checks path locks to see if this handle can be used
- * to resize the shape.
- * @param {String} handle - compass letter for handle
- * @returns {Boolean}
+ * Measure the selection once for all resize handles.
  */
-export function canResize(handle) {
+export function getResizeState() {
 	const editor = getCurrentProjectEditor();
 	const msShapes = editor.multiSelect.shapes;
-	let selected = msShapes;
-	if (msShapes.length > 1) {
-		// @ts-expect-error 'property does exist'
-		selected = msShapes.virtualGlyph;
-	}
-	let rl = selected.ratioLock;
-	// @ts-expect-error 'property does exist'
-	let xl = selected.xLock;
-	// @ts-expect-error 'property does exist'
-	let yl = selected.yLock;
-	// @ts-expect-error 'property does exist'
-	let wl = selected.wLock;
-	// @ts-expect-error 'property does exist'
-	let hl = selected.hLock;
-	let yMax = selected.maxes.yMax;
-	let yMin = selected.maxes.yMin;
-	let handleSize = canvasUIPointSize / 2 / editor.view.dz;
+	const selected = msShapes.length > 1 ? msShapes.virtualGlyph : msShapes;
+	return {
+		maxes: selected.maxes,
+		handleSize: canvasUIPointSize / 2 / editor.view.dz,
+		ratioLock: selected.ratioLock,
+		xLock: 'xLock' in selected && selected.xLock,
+		yLock: 'yLock' in selected && selected.yLock,
+		wLock: 'wLock' in selected && selected.wLock,
+		hLock: 'hLock' in selected && selected.hLock,
+	};
+}
+
+/**
+ * Check if a resize handle is available for the current selection.
+ * @param {String} handle - compass letter for handle
+ * @param {ReturnType<typeof getResizeState>} [state] - shared while drawing the handles
+ * @returns {Boolean}
+ */
+export function canResize(handle, state = getResizeState()) {
+	const { maxes, handleSize, ratioLock: rl, xLock: xl, yLock: yl, wLock: wl, hLock: hl } = state;
+	const { yMax, yMin } = maxes;
 	let re = true;
 
 	switch (handle) {
