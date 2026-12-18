@@ -31,8 +31,15 @@ export function importSVGtoCurrentItem(svgData, sourceText = 'SVG') {
 
 		editor.history.addState('Imported SVG to glyph ' + editor.selectedItem.name);
 		const msShapes = editor.multiSelect.shapes;
-		msShapes.clear();
-		newShapes.forEach((shape) => msShapes.add(shape));
+		const wasPublishing = msShapes.allowPublishing;
+		msShapes.allowPublishing = false;
+		try {
+			msShapes.clear();
+			newShapes.forEach((shape) => msShapes.add(shape));
+		} finally {
+			msShapes.allowPublishing = wasPublishing;
+		}
+		msShapes.publishChanges();
 
 		const appSettings = getCurrentProject().settings.app;
 		if (appSettings.autoSideBearingsOnSVGDragDrop > -1) {
