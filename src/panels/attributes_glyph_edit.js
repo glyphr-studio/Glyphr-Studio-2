@@ -97,14 +97,7 @@ export function makePanel_GlyphAttributes() {
 		);
 	}
 
-	// Subscribers
-	editor.subscribe({
-		topic: 'whichShapeIsSelected',
-		subscriberID: 'attributesPanel',
-		callback: () => {
-			refreshPanel();
-		},
-	});
+	// The editing page already refreshes the panel when the shape selection changes.
 	editor.subscribe({
 		topic: 'whichPathPointIsSelected',
 		subscriberID: 'attributesPanel',
