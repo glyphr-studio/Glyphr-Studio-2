@@ -54,6 +54,7 @@ export class EditCanvas extends HTMLElement {
 		/** @type {HTMLCanvasElement} */
 		this.canvas = document.createElement('canvas');
 		this.ctx = this.canvas.getContext('2d');
+		this.redrawPending = false;
 
 		// Put it all together
 		let shadow = this.attachShadow({ mode: 'open' });
@@ -130,6 +131,7 @@ export class EditCanvas extends HTMLElement {
 		this.setAttribute('contenteditable', 'true');
 		const editor = getCurrentProjectEditor();
 		editor.autoFitIfViewIsDefault();
+		if (this.editingItemID) this.redraw('connectedCallback');
 		// log(`EditCanvas.connectedCallback`, 'end');
 	}
 
@@ -157,12 +159,25 @@ export class EditCanvas extends HTMLElement {
 	// Redraw the canvas
 	// --------------------------------------------------------------
 	/**
-	 * Redraw the canvas
+	 * Schedule one draw using the latest editor state when the frame runs.
 	 * @param {String =} _caller - who is calling redraw
 	 */
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	redraw(_caller = 'unknown') {
-		// log(`EditCanvas.redraw \\ ${_caller}`, 'start');
+		if (this.redrawPending) return;
+		if (typeof requestAnimationFrame !== 'function') {
+			this.drawFrame();
+			return;
+		}
+
+		this.redrawPending = true;
+		requestAnimationFrame(() => {
+			this.redrawPending = false;
+			if (this.isConnected) this.drawFrame();
+		});
+	}
+
+	drawFrame() {
 		const editor = getCurrentProjectEditor();
 		const project = getCurrentProject();
 		const view = editor.view;
@@ -177,15 +192,8 @@ export class EditCanvas extends HTMLElement {
 		const advanceWidth = currentItem?.advanceWidth || 0;
 		const itemXMax = Math.max(advanceWidth, currentItem?.maxes?.xMax || 0);
 
-		if (currentItemID.startsWith('kern-')) {
-			if (requestAnimationFrame) requestAnimationFrame(redrawKernEdit);
-			else redrawKernEdit();
-		} else {
-			if (requestAnimationFrame) requestAnimationFrame(redrawGlyphEdit);
-			else redrawGlyphEdit();
-		}
-
-		// log(`EditCanvas.redraw \\ ${_caller}`, 'end');
+		if (currentItemID.startsWith('kern-')) redrawKernEdit();
+		else redrawGlyphEdit();
 
 		function redrawGlyphEdit() {
 			// log(`EditCanvas.redrawGlyphEdit`, 'start');
