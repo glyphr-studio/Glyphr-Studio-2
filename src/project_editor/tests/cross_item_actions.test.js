@@ -1,4 +1,4 @@
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { rectPathFromMaxes } from '../../edit_canvas/tools/new_basic_path';
 import { Glyph } from '../../project_data/glyph';
 import { makeGlyphSVGforExport } from '../cross_item_actions';

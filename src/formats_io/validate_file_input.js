@@ -1,6 +1,6 @@
 import { getGlyphrStudioApp } from '../app/main.js';
-import { FontFlux } from '../lib/font-flux-js.js';
-import { XMLtoJSON } from '@mattlag/xmltojson';
+import { FontFlux } from '../lib/font-flux-js/font-flux-js.js';
+import { XMLtoJSON } from '../lib/xml-to-json.js';
 import { getFirstTagInstance } from './svg_font/svg_font_import.js';
 
 /**

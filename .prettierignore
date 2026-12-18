@@ -1,2 +1,5 @@
 **/dist
 **/*.gs2
+src/lib/font-flux-js/
+src/lib/svg-to-bezier/
+src/lib/xml-to-json.js

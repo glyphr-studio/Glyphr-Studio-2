@@ -1,5 +1,4 @@
 import js from '@eslint/js';
-import prettierPlugin from 'eslint-plugin-prettier';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
@@ -7,7 +6,9 @@ export default tseslint.config(
 	{
 		ignores: [
 			'**/*.test.js',
-			'src/lib/font-flux-js.js',
+			'src/lib/font-flux-js/**',
+			'src/lib/svg-to-bezier/**',
+			'src/lib/xml-to-json.js',
 			'src/lib/unicode/unicode_definitions/generate.cjs',
 			'dev/lib/**',
 			'dev/samples/**',
@@ -19,9 +20,6 @@ export default tseslint.config(
 	js.configs.recommended,
 	...tseslint.configs.recommended,
 	{
-		plugins: {
-			prettier: prettierPlugin,
-		},
 		languageOptions: {
 			ecmaVersion: 'latest',
 			sourceType: 'module',

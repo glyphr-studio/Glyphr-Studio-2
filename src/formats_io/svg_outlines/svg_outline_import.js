@@ -1,5 +1,5 @@
-import { SVGtoBezier } from 'svg-to-bezier';
 import { showError } from '../../controls/dialogs/dialogs.js';
+import { SVGtoBezier } from '../../lib/svg-to-bezier/svg-to-bezier.js';
 import { ControlPoint } from '../../project_data/control_point.js';
 import { Coord } from '../../project_data/coord.js';
 import { Glyph } from '../../project_data/glyph.js';

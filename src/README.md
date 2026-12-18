@@ -2,12 +2,29 @@
 
 ## Getting started
 We have adopted Vite for all the things. After you clone the `Glyphr-Studio-2`
-repository and navigate to that directory, just do a `npm install --include-dev`
-to get up to date, then using the `npm run dev` command will start the Vite dev
-server. Tests use Vitest 5, which requires Node.js 22.12+ (22.x), 24.x, or
+repository and navigate to that directory, run `npm ci` to install the locked
+dependencies, then `npm run dev` to start the Vite dev server. Libraries used
+by the app belong in `dependencies`; build, test, lint, and formatting tools
+belong in `devDependencies`.
+
+Tests use Vitest 5 with jsdom, which requires Node.js 22.12+ (22.x), 24.x, or
 26+. `npm run test` runs in watch mode; `npx vitest run` runs the suite once.
+`npm run coverage` runs in watch mode with V8 coverage.
 Features may be developed before their tests are. The test configuration
 explicitly disables automatic mock clearing to preserve the Vitest 4 behavior.
+
+## Vendored libraries
+The app imports these published npm files directly from `src/lib`:
+
+| Package | Published files | Local path |
+| --- | --- | --- |
+| `font-flux-js@2.11.10` | `dist/` | `lib/font-flux-js/` |
+| `@mattlag/xmltojson@2.1.0` | `XMLtoJSON.js` | `lib/xml-to-json.js` |
+| `svg-to-bezier@2.3.2` | `dist/svg-to-bezier/` | `lib/svg-to-bezier/` |
+
+When updating Font Flux JS, replace its worker at the same time: the filename
+is embedded in the module. Keep SVG-to-Bezier's internal XML parser with its
+distribution; SVG font import uses the standalone XMLtoJSON module.
 
 ## Codebase organization
 There are two main areas of code in Glyphr Studio v2 -

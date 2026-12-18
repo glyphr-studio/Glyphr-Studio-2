@@ -1,6 +1,6 @@
 import { combine as bezierCombine } from 'bezier-boolean';
-import { SVGtoBezier } from 'svg-to-bezier';
 import { ioSVG_convertSVGTagsToGlyph } from '../formats_io/svg_outlines/svg_outline_import.js';
+import { SVGtoBezier } from '../lib/svg-to-bezier/svg-to-bezier.js';
 
 /**
  * Combines an array of paths using bezier-boolean

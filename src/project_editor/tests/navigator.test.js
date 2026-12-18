@@ -1,4 +1,4 @@
-import { beforeEach, describe, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { Navigator } from '../navigator.js';
 
 describe('Navigator: Page Navigation', () => {

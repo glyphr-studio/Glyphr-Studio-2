@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { rectPathFromMaxes } from '../../edit_canvas/tools/new_basic_path.js';
 import { combinePaths } from '../boolean_combine.js';
 
