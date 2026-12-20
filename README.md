@@ -20,12 +20,26 @@ Glyphr Studio v2 is a web-based font editor, optimized for typeface design begin
 So, here at Glyphr Studio, we've always had a very strong DIY attitude - this means:
 
 - The only external library we will use _for the UI_ is FontFlux JS, for importing and
-  exporting OTF files.
+  exporting OTF, TTF, WOFF, and WOFF2 files.
   - This means no UI Frameworks like React or Vue, and no helper libraries like Paper.js.
   - For boolean (combine) path operations, we use [bezier-boolean](https://www.npmjs.com/package/bezier-boolean).
 - The app build will output HTML, JavaScript, CSS, and asset files:
   - Continuing the ability to run on a local server (or online) without a back-end.
   - Build process using Vite for modules.
+
+## Editing imported fonts
+
+For supported metadata-only edits, exporting in the original format uses the
+imported font and checks the result with FontFlux. This preserves data that
+Glyphr Studio doesn't edit, such as color layers and advanced layout features.
+Changing outlines, character ranges, kerning, ligatures, or the output format
+can require rebuilding the font. Rebuilding keeps imported embedding permissions,
+vendor ID, sample text and creation date, but not color or variable font features.
+
+The original font stays in memory until you close the project. To keep it available
+after reopening a `.gs2` file, enable **Settings → Project → Include original font**
+before saving. This includes the entire original binary, even characters excluded
+from export. Check the font license before sharing the project.
 
 ## Timeline / Retrospective
 

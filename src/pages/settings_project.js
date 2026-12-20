@@ -47,8 +47,30 @@ export function makeSettingsTabContentProject() {
 		makeOneSettingsRow('project', 'latestVersion'),
 		makeOneSettingsRow('project', 'initialVersion'),
 		makeOneSettingsRow('project', 'id'),
-		textToNode('<br>'),
 	]);
+	const source = getCurrentProject().sourceFont;
+	if (source) {
+		const size = Math.ceil((4 * Math.ceil(source.bytes.byteLength / 3)) / 1024);
+		const checkbox = makeDirectCheckbox(source, 'includeInSave', () =>
+			getCurrentProjectEditor().setProjectAsUnsaved()
+		);
+		checkbox.id = 'include-original-font';
+		addAsChildren(settingsArea, [
+			textToNode(
+				'<label class="settings__label" for="include-original-font">Include&nbsp;original&nbsp;font:</label>'
+			),
+			textToNode('<span></span>'),
+			checkbox,
+			textToNode(`<span>+${size.toLocaleString()}&nbsp;KiB</span>`),
+		]);
+		settingsArea.appendChild(
+			textToNode(`<p style="grid-column: 1 / -1">
+			Preserve the original font for metadata-only exports after reopening this project.
+			Sharing the project will also share the complete original font. Check its license first.
+		</p>`)
+		);
+	}
+	settingsArea.appendChild(textToNode('<br>'));
 
 	const rangesArea = makeElement({
 		tag: 'div',

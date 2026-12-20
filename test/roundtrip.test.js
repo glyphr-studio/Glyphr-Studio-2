@@ -1,13 +1,187 @@
-import { FontFlux } from '../src/lib/font-flux-js/font-flux-js.js';
+import { FontFlux, initWoff2 } from '../src/lib/font-flux-js/font-flux-js.js';
 import fs from 'fs';
 import path from 'path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as dialogs from '../src/controls/dialogs/dialogs.js';
+import * as fileIO from '../src/project_editor/file_io.js';
 import { setCurrentProjectEditor } from '../src/app/main.js';
 import { ioFont_exportFont, shouldExportItem } from '../src/formats_io/otf/font_export.js';
 import { ioFont_importFont } from '../src/formats_io/otf/font_import.js';
 import { importGlyphrProjectFromText } from '../src/project_editor/import_project.js';
 import { ProjectEditor } from '../src/project_editor/project_editor.js';
 import { projects as sampleProjects } from '../src/samples/samples.js';
+import { serializeFontSource } from '../src/formats_io/ffjs_helper.js';
+import { makeSettingsTabContentProject } from '../src/pages/settings_project.js';
+import { validateSingleFileInput } from '../src/formats_io/validate_file_input.js';
+
+describe('Source-preserving exports', () => {
+	beforeEach(() => {
+		vi.spyOn(dialogs, 'showToast').mockImplementation(() => {});
+	});
+	afterEach(() => vi.restoreAllMocks());
+
+	it.each(['BungeeTint-Regular.ttf', 'Inter_18pt-Regular.ttf', 'fira.ttf'])(
+		'round-trips %s through an opted-in project save',
+		async (name) => {
+			const bytes = new Uint8Array(fs.readFileSync(path.join('test', 'sample fonts', name))).buffer;
+			const input = FontFlux.open(bytes);
+			const project = await ioFont_importFont(input, true, 'ttf', bytes);
+			const editor = new ProjectEditor({ project });
+			setCurrentProjectEditor(editor);
+			const save = vi.spyOn(fileIO, 'saveTextFile').mockResolvedValue(undefined);
+			project.settings.font.description = 'New description';
+			await editor.saveProjectFile();
+			expect(JSON.parse(save.mock.calls[0][1]).sourceFont).toBeUndefined();
+			const tab = makeSettingsTabContentProject();
+			document.body.appendChild(tab);
+			const checkbox = tab.querySelector('#include-original-font');
+			if (!(checkbox instanceof HTMLInputElement)) throw new Error('Missing source checkbox');
+			checkbox.click();
+			tab.remove();
+			expect(project.sourceFont.includeInSave).toBe(true);
+			await editor.saveProjectFile();
+			const restored = importGlyphrProjectFromText(save.mock.calls[1][1]);
+			expect(restored.sourceFont.includeInSave).toBe(true);
+			setCurrentProjectEditor(new ProjectEditor({ project: restored }));
+			const output = FontFlux.open(await ioFont_exportFont('ttf', true));
+			expect(output.info.description).toBe('New description');
+			expect(output.glyphs.length).toBe(input.glyphs.length);
+			expect(Object.keys(output.tables).sort()).toEqual(Object.keys(input.tables).sort());
+		},
+		90000
+	);
+
+	async function openSource(format = 'ttf') {
+		if (format === 'woff2') await initWoff2();
+		const source = FontFlux.create({ family: 'Example' });
+		source.setInfo({
+			fsType: 260,
+			achVendID: 'TEST',
+			sampleText: 'Example text',
+			lineGap: 0,
+			created: '2020-04-01T00:00:00.000Z',
+			fsSelection: 64,
+			typographicFamily: 'Example Family',
+			postScriptName: 'CustomName',
+		});
+		source.addGlyph({
+			name: 'A',
+			unicode: 65,
+			advanceWidth: 600,
+			contours: FontFlux.svgToContours('M10 0 L300 712 L590 0 Z'),
+		});
+		source.addGlyph({ name: 'unencoded', advanceWidth: 317 });
+		const bytes = source.export({ format });
+		const file = new File([bytes], `example.${format}`);
+		const input = await new Promise((resolve) => validateSingleFileInput(file, resolve));
+		const project = await ioFont_importFont(input.content, true, input.fileSuffix, input.fontBytes);
+		setCurrentProjectEditor(new ProjectEditor({ project }));
+		return project;
+	}
+
+	it.each(['otf', 'ttf', 'woff', 'woff2'])(
+		'preserves untouched %s data across repeated edits',
+		async (format) => {
+			const project = await openSource(format);
+			const original = FontFlux.open(project.sourceFont.bytes);
+			expect(project.settings.font.lineGap).toBe(0);
+			project.settings.font.description = 'First edit';
+			project.settings.font.capHeight = 733;
+			project.settings.font.xHeight = 555;
+			const first = FontFlux.open(await ioFont_exportFont(format, true));
+			expect(first.info.description).toBe('First edit');
+			expect(first.tables['OS/2']).toMatchObject({ sCapHeight: 733, sxHeight: 555 });
+			expect(first.info.postScriptName).toBe('CustomName');
+			expect(first.info.typographicFamily).toBe('Example Family');
+			expect(first.glyphs.map((g) => g.advanceWidth)).toEqual(
+				original.glyphs.map((g) => g.advanceWidth)
+			);
+			project.settings.font.description = '';
+			project.settings.font.family = 'Renamed';
+			project.settings.font.style = 'Bold';
+			project.settings.font.weight = 700;
+			const second = FontFlux.open(await ioFont_exportFont(format, true));
+			expect(second.info.description).toBeUndefined();
+			expect(second.info.familyName).toBe('Renamed');
+			expect(second.info.typographicFamily).toBeUndefined();
+			expect(second.info.postScriptName).toBe('Renamed-Bold');
+			expect(second.info.fsSelection).toBe(32);
+			expect(second.info.macStyle).toBe(1);
+			expect(FontFlux.open(project.sourceFont.bytes).info.familyName).toBe('Example');
+		}
+	);
+
+	it('keeps the attachment out of snapshots and never treats saved glyph edits as original', async () => {
+		const project = await openSource();
+		project.sourceFont.includeInSave = true;
+		expect(project.save().sourceFont).toBeUndefined();
+		project.settings.font.designer = 'Example designer';
+		const saved = project.save();
+		saved.sourceFont = serializeFontSource(project.sourceFont);
+		const reopened = importGlyphrProjectFromText(JSON.stringify(saved));
+		setCurrentProjectEditor(new ProjectEditor({ project: reopened }));
+		const metadataOnly = FontFlux.open(await ioFont_exportFont('ttf', true));
+		expect(metadataOnly.info.designer).toBe('Example designer');
+		expect(metadataOnly.glyphs.some((g) => g.advanceWidth === 317)).toBe(true);
+		saved.glyphs['glyph-0x41'].advanceWidth = 819;
+		const edited = importGlyphrProjectFromText(JSON.stringify(saved));
+		edited.resetSessionStateForAllItems();
+		setCurrentProjectEditor(new ProjectEditor({ project: edited }));
+		const rebuilt = FontFlux.open(await ioFont_exportFont('ttf', true));
+		expect(rebuilt.glyphs.find((g) => g.unicode === 65).advanceWidth).toBe(819);
+		expect(rebuilt.info).toMatchObject({
+			fsType: 260,
+			achVendID: 'TEST',
+			sampleText: 'Example text',
+			created: '2020-04-01T00:00:00.000Z',
+		});
+	});
+
+	it('does not hide an outline edit after saving, and can preserve again after undo', async () => {
+		const project = await openSource();
+		const point = project.glyphs['glyph-0x41'].shapes[0].pathPoints[0].p;
+		const originalX = point.x;
+		point.x += 40;
+		project.resetSessionStateForAllItems();
+		const rebuilt = FontFlux.open(await ioFont_exportFont('ttf', true));
+		const a = rebuilt.glyphs.find((g) => g.unicode === 65);
+		expect(a.contours.flat().some((p) => p.x === originalX + 40)).toBe(true);
+		point.x = originalX;
+		const restored = FontFlux.open(await ioFont_exportFont('ttf', true));
+		expect(restored.glyphs.some((g) => g.advanceWidth === 317)).toBe(true);
+	});
+
+	it('respects range exclusions, export switches and format conversion', async () => {
+		const project = await openSource();
+		project.settings.app.exportKerning = false;
+		const rebuilt = FontFlux.open(await ioFont_exportFont('ttf', true));
+		expect(rebuilt.glyphs.some((g) => g.advanceWidth === 317)).toBe(false);
+		project.settings.app.exportKerning = true;
+		const converted = FontFlux.open(await ioFont_exportFont('woff', true));
+		expect(converted.info.fsType).toBe(260);
+		project.settings.project.characterRanges.find((range) =>
+			range.isWithinRange(65)
+		).enabled = false;
+		const subset = FontFlux.open(await ioFont_exportFont('ttf', true));
+		expect(subset.glyphs.some((g) => g.unicode === 65)).toBe(false);
+	});
+
+	it('opens projects with an invalid attachment without losing metadata', async () => {
+		const project = await openSource();
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			const reopened = importGlyphrProjectFromText({
+				...project.save(),
+				sourceFont: { version: 2 },
+			});
+			expect(reopened.sourceFont).toBeUndefined();
+			expect(warn).toHaveBeenCalled();
+			expect(reopened.importedFontMetadata.fsType).toBe(260);
+		} finally {
+			warn.mockRestore();
+		}
+	});
+});
 
 /**
  * Round trip test: Import -> Export -> Import

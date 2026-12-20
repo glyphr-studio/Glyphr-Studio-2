@@ -1,5 +1,5 @@
 import { getGlyphrStudioApp } from '../app/main.js';
-import { FontFlux } from '../lib/font-flux-js/font-flux-js.js';
+import { FontFlux, initWoff2 } from '../lib/font-flux-js/font-flux-js.js';
 import { XMLtoJSON } from '../lib/xml-to-json.js';
 import { getFirstTagInstance } from './svg_font/svg_font_import.js';
 
@@ -13,6 +13,7 @@ const validationResult = {
 	fileHandle: false,
 	errorMessage: '',
 	content: false,
+	fontBytes: undefined,
 };
 
 let postValidationCallback;
@@ -39,6 +40,8 @@ export async function validateSingleFileInput(fileInput, callback) {
 	}
 
 	postValidationCallback = callback;
+	validationResult.fontBytes = undefined;
+	validationResult.content = false;
 	let file;
 	// @ts-expect-error 'property does exist'
 	if (window.showOpenFilePicker && window.showSaveFilePicker) {
@@ -64,7 +67,8 @@ export async function validateSingleFileInput(fileInput, callback) {
 	if (
 		validationResult.fileSuffix === 'otf' ||
 		validationResult.fileSuffix === 'ttf' ||
-		validationResult.fileSuffix === 'woff'
+		validationResult.fileSuffix === 'woff' ||
+		validationResult.fileSuffix === 'woff2'
 	) {
 		validationResult.fileType = 'font';
 		reader.onload = readerValidateFont;
@@ -97,15 +101,15 @@ export async function validateSingleFileInput(fileInput, callback) {
 // --------------------------------------------------------------
 
 /**
- * Validate the file as OTF, TTF, or WOFF
- * @returns {Object} - Validated data object
+ * Validate the file as OTF, TTF, WOFF, or WOFF2
  */
-function readerValidateFont() {
+async function readerValidateFont() {
 	// log(`readerValidateFont`, 'start');
 	const file = this.result;
 	let font = false;
 
 	try {
+		if (validationResult.fileSuffix === 'woff2') await initWoff2();
 		// @ts-expect-error 'property does exist'
 		font = FontFlux.open(file);
 		// log(font);
@@ -123,6 +127,7 @@ function readerValidateFont() {
 			return failWithError('Font file does not have any glyph data. [FF1]');
 		} else {
 			validationResult.content = font;
+			validationResult.fontBytes = file;
 		}
 	}
 

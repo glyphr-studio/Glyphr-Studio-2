@@ -5,6 +5,7 @@ import { calculateKernOffset } from '../display_canvas/text_block.js';
 import { TextBlockOptions } from '../display_canvas/text_block_options.js';
 import { getItemStringAdvanceWidth } from '../edit_canvas/context_characters.js';
 import { EditCanvas } from '../edit_canvas/edit_canvas.js';
+import { serializeFontSource } from '../formats_io/ffjs_helper.js';
 import { isCharInRange } from '../lib/unicode/unicode_blocks.js';
 import { findCharacterRange } from '../pages/settings_project.js';
 import { CharacterRange } from '../project_data/character_range.js';
@@ -1078,6 +1079,9 @@ export class ProjectEditor {
 		// log('' + this.project.settings.app.formatSaveFile);
 
 		let saveData = this.project.save();
+		if (this.project.sourceFont?.includeInSave) {
+			saveData.sourceFont = serializeFontSource(this.project.sourceFont);
+		}
 
 		const defaultValues = new GlyphrStudioProject({});
 		saveData = removeDefaultValues(saveData, defaultValues, 'settings');

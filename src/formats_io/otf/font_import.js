@@ -9,6 +9,7 @@ import { updateProgressIndicator } from '../../controls/progress-indicator/progr
 import { sortCharacterRanges } from '../../pages/settings_project.js';
 import { Glyph } from '../../project_data/glyph.js';
 import { ProjectEditor } from '../../project_editor/project_editor.js';
+import { captureFontSource, readFontMetadata } from '../ffjs_helper.js';
 import { ioSVG_convertSVGTagsToGlyph } from '../svg_outlines/svg_outline_import.js';
 import { importGlyphs } from './tables/glyphs.js';
 import { extractGposKernGroups, importGposKernGroups } from './tables/gpos.js';
@@ -73,13 +74,36 @@ let importItemTotal = 0;
  * @param {Boolean} testing - is this a vitest test
  * @param {String|Boolean} importedFormat - the original file format that was
  * 		imported ('otf', 'ttf', 'woff', 'woff2'), so exports can default to it
+ * @param {ArrayBuffer} [fontBytes] - Original binary, not an FFJS re-export
  * @returns nothing
  */
-export async function ioFont_importFont(importedFont, testing = false, importedFormat = false) {
-	if (!testing) console.log(importedFont);
+export async function ioFont_importFont(
+	importedFont,
+	testing = false,
+	importedFormat = false,
+	fontBytes
+) {
 	const editor = testing ? new ProjectEditor() : getProjectEditorImportTarget();
 	const project = editor.project;
 
+	await populateFontProject(importedFont, project);
+	const validFormats = ['otf', 'ttf', 'woff', 'woff2'];
+	if (typeof importedFormat === 'string' && validFormats.includes(importedFormat)) {
+		project.settings.project.exportFormat = importedFormat;
+		if (fontBytes) await captureFontSource(project, fontBytes, importedFormat);
+	}
+
+	if (testing) return project;
+	setCurrentProjectEditor(editor);
+	project.resetSessionStateForAllItems();
+	sortCharacterRanges();
+	editor.nav.page = 'Overview';
+	const app = getGlyphrStudioApp();
+	app.selectedProjectEditor = editor;
+	app.selectedProjectEditor.navigate();
+}
+
+export async function populateFontProject(importedFont, project) {
 	// Reset module data
 	importItemCounter = 0;
 	importItemTotal = 0;
@@ -131,29 +155,7 @@ export async function ioFont_importFont(importedFont, testing = false, importedF
 	importTable_os2(importedFont, project);
 	importTable_post(importedFont, project);
 
-	// Remember which font format was imported so the Ctrl+E shortcut and the
-	// File menu default to exporting that same format instead of always OTF.
-	const validFormats = ['otf', 'ttf', 'woff', 'woff2'];
-	if (typeof importedFormat === 'string' && validFormats.includes(importedFormat)) {
-		project.settings.project.exportFormat = importedFormat;
-	}
-
-	// --------------------------------------------------------------
-	// Finish up
-	// --------------------------------------------------------------
-
-	// log(editor);
-	if (testing) {
-		return editor.project;
-	} else {
-		setCurrentProjectEditor(editor);
-		editor.project.resetSessionStateForAllItems();
-		sortCharacterRanges();
-		editor.nav.page = 'Overview';
-		const app = getGlyphrStudioApp();
-		app.selectedProjectEditor = editor;
-		app.selectedProjectEditor.navigate();
-	}
+	project.importedFontMetadata = readFontMetadata(importedFont);
 }
 
 /**

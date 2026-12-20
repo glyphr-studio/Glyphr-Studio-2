@@ -1,9 +1,13 @@
-/* global Buffer */
 import { FontFlux } from '../../lib/font-flux-js/font-flux-js.js';
 import { getCurrentProject } from '../../app/main.js';
 import { charToHex } from '../../common/character_ids.js';
 import { makeElement } from '../../common/dom.js';
-import { caseCamelToKebab, caseKebabToCamel, round } from '../../common/functions.js';
+import {
+	arrayBufferToBase64,
+	caseCamelToKebab,
+	caseKebabToCamel,
+	round,
+} from '../../common/functions.js';
 import { findAndMergeLigatures } from '../../display_canvas/text_block.js';
 import { TextBlockOptions } from '../../display_canvas/text_block_options.js';
 import {
@@ -646,17 +650,4 @@ function fontBufferToDataURI(buffer, flavor = DEFAULT_FLAVOR) {
 	const base64 = arrayBufferToBase64(buffer);
 	const mime = flavor === 'ttf' ? 'font/truetype' : 'font/opentype';
 	return `data:${mime};base64,${base64}`;
-}
-
-function arrayBufferToBase64(buffer) {
-	const bytes = new Uint8Array(buffer);
-	if (typeof btoa === 'function') {
-		let binary = '';
-		const chunkSize = 0x8000;
-		for (let i = 0; i < bytes.length; i += chunkSize) {
-			binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-		}
-		return btoa(binary);
-	}
-	return Buffer.from(bytes).toString('base64');
 }

@@ -161,7 +161,7 @@ export function makeOpenProjectTabs() {
 		id: 'open-project__drop-target',
 		innerHTML: `
 			Glyphr Studio Project &ensp;(.gs2, .txt)<br>
-			Open Type, True Type, or WOFF&ensp;(.otf, .ttf, .woff)<br>
+			Open Type, True Type, or WOFF&ensp;(.otf, .ttf, .woff, .woff2)<br>
 			SVG Font &ensp;(.svg)
 		`,
 	});
@@ -404,7 +404,12 @@ function postValidationCallback(validationResult) {
 	if (isSecondProject) addProjectEditorAndSetAsImportTarget();
 	if (validationResult.content) {
 		if (validationResult.fileType === 'font') {
-			ioFont_importFont(validationResult.content, false, validationResult.fileSuffix);
+			ioFont_importFont(
+				validationResult.content,
+				false,
+				validationResult.fileSuffix,
+				validationResult.fontBytes
+			);
 		} else if (validationResult.fileType === 'svg') {
 			ioSVG_importSVGfont(validationResult.content);
 		} else if (validationResult.fileType === 'project') {

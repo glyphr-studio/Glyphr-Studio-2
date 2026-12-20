@@ -26,8 +26,10 @@ export function importTable_os2(importedFont, project) {
 
 	fontSettings.ascent = 1 * (info.ascender || fontSettings.ascent);
 	fontSettings.descent = 1 * (info.descender || fontSettings.descent);
-	fontSettings.capHeight = 1 * (info.capHeight || fontSettings.capHeight);
-	fontSettings.xHeight = 1 * (info.xHeight || fontSettings.xHeight);
+	fontSettings.lineGap = info.lineGap ?? fontSettings.lineGap;
+	const os2 = importedFont.tables?.['OS/2'];
+	fontSettings.capHeight = info.capHeight ?? os2?.sCapHeight ?? fontSettings.capHeight;
+	fontSettings.xHeight = info.xHeight ?? os2?.sxHeight ?? fontSettings.xHeight;
 	fontSettings.overshoot = fontSettings.upm > 2000 ? 30 : 20;
 	// FontFlux exposes the OS/2 usWeightClass as `info.weightClass`; reading
 	// `info.weight` (which FontFlux does not set) always fell back to 400.

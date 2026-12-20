@@ -132,6 +132,8 @@ export class GlyphrStudioProject {
 		this.ligatures = {};
 		this.kerning = {};
 		this.components = {};
+		this.sourceFont = undefined;
+		this.importedFontMetadata = newProject.importedFontMetadata;
 
 		// ---------------------------------------------------------------
 		// Handle passed object
@@ -141,6 +143,17 @@ export class GlyphrStudioProject {
 		if (newProject.settings) {
 			// log('merging settings from newProject');
 			this.settings = merge(this.settings, newProject.settings);
+			// merge handles strings and numbers, but explicit export exclusions must survive reload.
+			for (const key of [
+				'exportKerning',
+				'exportLigatures',
+				'exportUneditedItems',
+				'exportComponentsAsComposites',
+				'showNonCharPoints',
+			]) {
+				const value = newProject.settings.app?.[key];
+				if (typeof value === 'boolean') this.settings.app[key] = value;
+			}
 		}
 
 		// Project version
@@ -242,6 +255,8 @@ export class GlyphrStudioProject {
 			components: {},
 			kerning: {},
 		};
+		if (this.importedFontMetadata)
+			savedProject.importedFontMetadata = clone(this.importedFontMetadata);
 
 		// Overwriting characterRanges with .save() version
 		savedProject.settings.project.characterRanges = [];

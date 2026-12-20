@@ -281,6 +281,7 @@ export class History {
 			// log(`Overwriting whole project`);
 			// log(`\n⮟nextEntry.itemState⮟`);
 			// log(nextEntry.itemState);
+			nextEntry.itemState.sourceFont = editor.project.sourceFont;
 			editor._project = nextEntry.itemState;
 			if (q[0].wholeProjectSave) {
 				q.shift();
@@ -351,6 +352,7 @@ export class History {
 		editor.multiSelect.shapes.clear();
 
 		if (targetEntry.wholeProjectSave) {
+			targetEntry.itemState.sourceFont = editor.project.sourceFont;
 			editor._project = targetEntry.itemState;
 		} else {
 			editor.selectedItem = targetEntry.itemState;

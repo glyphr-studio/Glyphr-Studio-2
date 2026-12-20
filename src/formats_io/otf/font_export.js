@@ -8,6 +8,7 @@ import { sortLigatures } from '../../project_data/glyphr_studio_project.js';
 import { Path } from '../../project_data/path.js';
 import { makeGlyphWithResolvedLinks } from '../../project_editor/cross_item_actions.js';
 import { saveFile } from '../../project_editor/file_io.js';
+import { getSourceExport, setRebuiltFontInfo } from '../ffjs_helper.js';
 import { writeGposKernDataToFont } from './tables/gpos.js';
 
 /**
@@ -80,9 +81,29 @@ export async function ioFont_exportDefaultFormat() {
  */
 export async function ioFont_exportFont(suffix = 'otf', testing = false) {
 	// log('ioFont_exportFont', 'start');
-	const options = createOptionsObject();
-	const exportLists = populateExportList();
 	const project = getCurrentProject();
+	const options = createOptionsObject(project);
+	if (project.sourceFont) {
+		try {
+			const source = await getSourceExport(project, suffix, options);
+			if (source) {
+				const candidate = await source.preflight({ format: suffix });
+				if (candidate.state !== 'verified') {
+					throw new Error(candidate.error?.message || 'The edited font failed preflight.');
+				}
+				if (testing) return candidate.buffer;
+				downloadFont(candidate.buffer, options.postScriptName, suffix);
+				showToast('Export complete!');
+				return;
+			}
+		} catch (error) {
+			if (testing) throw error;
+			console.error('Could not preserve the imported font:', error);
+			showError('Could not export the edited original font. No file was saved.');
+			return;
+		}
+	}
+	const exportLists = populateExportList();
 	ligatureSubstitutions = [];
 	codePointGlyphIndexTable = {};
 	currentIndex = 0;
@@ -165,51 +186,7 @@ export async function ioFont_exportFont(suffix = 'otf', testing = false) {
 		descender: options.descender,
 	});
 
-	// Set additional font info properties.
-	// Name ID 2 (subfamily) is the RIBBI-safe value while Name ID 17
-	// (typographic subfamily) carries the user's true style; FontFlux 2.7.1 emits
-	// Name ID 17 when it differs from Name ID 2, so non-RIBBI styles (Light,
-	// SemiBold, ...) stay legacy-safe and are preserved. Name IDs 4/6 get a
-	// readable full name and a machine-safe PostScript name, usWidthClass comes
-	// from the font-stretch keyword, and fsSelection / head.macStyle are set to
-	// coordinated RIBBI-correct values (FontFlux 2.7.1 honors both overrides).
-	font.info.familyName = options.familyName;
-	font.info.styleName = options.styleName;
-	font.info.typographicFamily = options.typographicFamily;
-	font.info.typographicSubfamily = options.typographicSubfamily;
-	font.info.fullName = options.fullName;
-	font.info.postScriptName = options.postScriptName;
-	font.info.widthClass = options.widthClass;
-	font.info.fsSelection = options.fsSelection;
-	font.info.macStyle = options.macStyle;
-	font.info.copyright = options.copyright;
-	font.info.version = options.version;
-	// FontFlux reads the weight from `info.weightClass` (OS/2 usWeightClass), not
-	// `info.weight`; using the wrong name silently dropped the weight on export.
-	font.info.weightClass = options.weightClass;
-	font.info.italicAngle = options.italicAngle;
-	font.info.ascender = options.ascender;
-	font.info.descender = options.descender;
-	font.info.lineGap = options.lineGap;
-	font.info.capHeight = options.capHeight;
-	font.info.xHeight = options.xHeight;
-	// Name-table metadata. FontFlux uses `vendorURL` for the manufacturer /
-	// vendor URL (name ID 11); the other fields map by the same name.
-	font.info.description = options.description;
-	font.info.designer = options.designer;
-	font.info.designerURL = options.designerURL;
-	font.info.manufacturer = options.manufacturer;
-	font.info.vendorURL = options.manufacturerURL;
-	font.info.license = options.license;
-	font.info.licenseURL = options.licenseURL;
-	font.info.trademark = options.trademark;
-	// PANOSE classification (OS/2 table) and underline metrics (post table).
-	// FontFlux maps each of these `info` fields into their respective binary
-	// tables at export time. Without this, PANOSE and underline settings the
-	// user configures were silently dropped from exported fonts.
-	font.info.panose = options.panose;
-	font.info.underlinePosition = options.underlinePosition;
-	font.info.underlineThickness = options.underlineThickness;
+	setRebuiltFontInfo(font, options, project.importedFontMetadata);
 
 	// Add glyphs. Composite components reference their target glyphs by name
 	// (`glyphName`); FontFlux (v2.7+) resolves those names against the finalized
@@ -240,18 +217,13 @@ export async function ioFont_exportFont(suffix = 'otf', testing = false) {
 		});
 	}
 
-	// TODO investigate advanced table values
-
-	// log('Font object:');
-	// log(font);
-	// log(font.toTables());
-
 	if (testing) {
 		// Return buffer for testing. Honor the requested flavor so callers can
 		// validate format-specific behavior (e.g. TrueType composite glyphs);
 		// `otf` keeps using the generic `sfnt` container for backward
 		// compatibility with existing round-trip tests.
 		try {
+			if (suffix === 'woff2') await initWoff2();
 			const format = suffix === 'otf' ? 'sfnt' : suffix;
 			const arrayBuffer = font.export({ format });
 			return arrayBuffer;
@@ -264,6 +236,12 @@ export async function ioFont_exportFont(suffix = 'otf', testing = false) {
 	const result = await saveFontFile(font, suffix);
 	// await pause();
 	if (result === true) {
+		const metadata = project.importedFontMetadata;
+		if (metadata?.color || metadata?.variable) {
+			const features = [metadata.color && 'color', metadata.variable && 'variable'].filter(Boolean);
+			showToast(`Font rebuilt without the original ${features.join(' and ')} font features.`, 8000);
+			return;
+		}
 		showToast('Export complete!');
 		await pause(1000);
 		closeAllToasts();
@@ -292,18 +270,19 @@ async function saveFontFile(font, suffix = 'otf') {
 		// Use the machine-safe PostScript name (ASCII, no spaces) for the file
 		// name so styles like "Bold Italic" don't leave a space in the file name.
 		const baseName = font.info.postScriptName || `${familyName.replace(/\s/g, '')}-${styleName}`;
-		const fileName = `${baseName}.${suffix.toLowerCase()}`;
 		const arrayBuffer = font.export({ format: suffix });
-		const dataView = new DataView(arrayBuffer);
-		const blob = new Blob([dataView], { type: 'font/opentype' });
-
-		saveFile(blob, fileName);
+		downloadFont(arrayBuffer, baseName, suffix);
 	} catch (e) {
 		console.error(e);
 		result = e;
 	}
 
 	return result;
+}
+
+function downloadFont(buffer, baseName, suffix) {
+	const blob = new Blob([buffer], { type: 'font/opentype' });
+	saveFile(blob, `${baseName}.${suffix.toLowerCase()}`);
 }
 
 /**

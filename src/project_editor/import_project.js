@@ -1,5 +1,6 @@
 import { getCurrentProject, getCurrentProjectEditor, getGlyphrStudioApp } from '../app/main.js';
 import { charToHex, hexesToChars, validateAsHex } from '../common/character_ids.js';
+import { restoreFontSource } from '../formats_io/ffjs_helper.js';
 import { makeSemVerString, tryToGetProjectVersion } from '../formats_io/validate_file_input.js';
 import { makeLigatureID } from '../pages/ligatures.js';
 import { ComponentInstance } from '../project_data/component_instance.js';
@@ -46,6 +47,9 @@ export function importGlyphrProjectFromText(importedProject) {
 
 	// Hydrate after all updates
 	const newProject = new GlyphrStudioProject(importedProject);
+	if (importedProject.sourceFont !== undefined) {
+		newProject.sourceFont = restoreFontSource(importedProject.sourceFont);
+	}
 
 	// Pull system guide visibility from project
 	const projectSystemGuides = newProject?.settings?.app?.guides?.systemGuides;
