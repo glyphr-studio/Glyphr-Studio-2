@@ -769,13 +769,13 @@ export function getActionData(name) {
 			{
 				iconName: 'selectPreviousPathPoint',
 				disabled: editor.multiSelect.points.hasMultipleParents,
-				title: `Select pervious Path Point\nSelect the path point that comes before the currently selected path point.\nHold [Ctrl] to add the previous path point to the selection.`,
+				title: `Select previous Path Point\nSelect the path point that comes before the currently selected path point.\nHold [Shift] to add the previous path point to the selection.`,
 				onClick: selectPreviousPathPoint,
 			},
 			{
 				iconName: 'selectNextPathPoint',
 				disabled: editor.multiSelect.points.hasMultipleParents,
-				title: `Select next Path Point\nSelect the path point that comes after the currently selected path point.\nHold [Ctrl] to add the next path point to the selection.`,
+				title: `Select next Path Point\nSelect the path point that comes after the currently selected path point.\nHold [Shift] to add the next path point to the selection.`,
 				onClick: selectNextPathPoint,
 			},
 		];
