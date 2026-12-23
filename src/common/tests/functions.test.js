@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	areEqual,
 	calculateAngle,
@@ -32,6 +32,8 @@ import {
 	trim,
 	valuesAreClose,
 	xyPointsAreClose,
+	isApplePlatform,
+	shortcutKeyName,
 } from '../functions.js';
 
 // --------------------------------------------------------------
@@ -408,5 +410,50 @@ describe('Angle and Rotation Functions', () => {
 	it('niceAngleToRadians should convert "Nice Angle" in degrees to radians', () => {
 		const radians = niceAngleToRadians(45);
 		expect(radians).toBeCloseTo(3.9269908169872414);
+	});
+});
+
+// --------------------------------------------------------------
+// Platform
+// --------------------------------------------------------------
+describe('Platform Functions', () => {
+	/**
+	 * Simulates running on a specific platform
+	 * @param {Object} navigatorData - platform and userAgentData values
+	 */
+	function stubPlatform({ platform = '', userAgentData = undefined }) {
+		vi.stubGlobal('navigator', { platform, userAgentData });
+	}
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	// Test for isApplePlatform function
+	it('isApplePlatform is true on Macs, iPhones, and iPads', () => {
+		['MacIntel', 'iPhone', 'iPad'].forEach((platform) => {
+			stubPlatform({ platform });
+			expect(isApplePlatform()).toBe(true);
+		});
+	});
+
+	it('isApplePlatform is false on Windows and Linux', () => {
+		['Win32', 'Linux x86_64'].forEach((platform) => {
+			stubPlatform({ platform });
+			expect(isApplePlatform()).toBe(false);
+		});
+	});
+
+	it('isApplePlatform prefers userAgentData when the browser has it', () => {
+		stubPlatform({ platform: 'Win32', userAgentData: { platform: 'macOS' } });
+		expect(isApplePlatform()).toBe(true);
+	});
+
+	// Test for shortcutKeyName function
+	it('shortcutKeyName is ⌘ on Apple devices and Ctrl elsewhere', () => {
+		stubPlatform({ platform: 'MacIntel' });
+		expect(shortcutKeyName()).toBe('⌘');
+		stubPlatform({ platform: 'Win32' });
+		expect(shortcutKeyName()).toBe('Ctrl');
 	});
 });

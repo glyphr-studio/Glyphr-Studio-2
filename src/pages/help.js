@@ -1,5 +1,6 @@
 import { emailLink } from '../app/app.js';
 import { makeElement, textToNode } from '../common/dom.js';
+import { shortcutKeyName } from '../common/functions.js';
 import { TabControl } from '../controls/tabs/tab_control.js';
 import { cursors } from '../edit_canvas/cursors.js';
 import { makeToolButtonSVG } from '../edit_canvas/tools/tools.js';
@@ -190,6 +191,8 @@ export function makeKeyboardShortcutReference() {
 	function makeOneRow(combo, description, options = {}) {
 		let row = `<span>`;
 		combo.forEach((key, i) => {
+			// Markdown output always uses 'Ctrl'
+			if (key === 'Ctrl' && !options.keepCtrl) key = shortcutKeyName();
 			if (options.spacer && i > 0) row += `<span class="spacer">${options.spacer}</span>`;
 			if (options.classes && options.classes[i]) {
 				row += `<code class="${options.classes[i]}">${key}</code>`;
@@ -282,7 +285,8 @@ export function makeKeyboardShortcutReference() {
 	makeOneRow(['Ctrl', '+'], `Zoom in`);
 	makeOneRow(['Ctrl', '-'], `Zoom out`);
 	makeOneRow(['Ctrl', '0'], `Auto-fit glyph on the screen`);
-	makeOneRow(['Ctrl', 'Space'], `Toggle distraction free preview mode`);
+	// Cmd+Space is Spotlight on Mac
+	makeOneRow(['Ctrl', 'Space'], `Toggle distraction free preview mode`, { keepCtrl: true });
 
 	// Editing
 	makeOneHeader('Editing');

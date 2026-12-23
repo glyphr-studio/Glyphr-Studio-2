@@ -1,4 +1,5 @@
 import { addAsChildren, insertAfter, makeElement } from '../common/dom.js';
+import { shortcutKeyName } from '../common/functions.js';
 import logoHorizontal from '../common/graphics/logo-wordmark-horizontal-small.svg?raw';
 import {
 	closeEveryTypeOfDialog,
@@ -112,7 +113,7 @@ function makeMenu(menuName) {
 				{
 					name: 'Save this project file',
 					icon: 'command_save',
-					note: ['Ctrl', 's'],
+					note: [shortcutKeyName(), 's'],
 					onClick: () => editor.saveProjectFile(),
 				},
 				{
@@ -133,7 +134,7 @@ function makeMenu(menuName) {
 				{
 					name: 'Save project file (to downloads folder)',
 					icon: 'command_save',
-					note: ['Ctrl', 's'],
+					note: [shortcutKeyName(), 's'],
 					onClick: () => editor.saveProjectFile(),
 				}
 			);
@@ -154,25 +155,25 @@ function makeMenu(menuName) {
 			{
 				name: 'Export OTF file',
 				icon: 'command_export',
-				note: preferredExportFormat === 'otf' ? ['Ctrl', 'e'] : false,
+				note: preferredExportFormat === 'otf' ? [shortcutKeyName(), 'e'] : false,
 				onClick: ioFont_exportOTF,
 			},
 			{
 				name: 'Export TTF file',
 				icon: 'command_export',
-				note: preferredExportFormat === 'ttf' ? ['Ctrl', 'e'] : false,
+				note: preferredExportFormat === 'ttf' ? [shortcutKeyName(), 'e'] : false,
 				onClick: ioFont_exportTTF,
 			},
 			{
 				name: 'Export WOFF file',
 				icon: 'command_export',
-				note: preferredExportFormat === 'woff' ? ['Ctrl', 'e'] : false,
+				note: preferredExportFormat === 'woff' ? [shortcutKeyName(), 'e'] : false,
 				onClick: ioFont_exportWOFF,
 			},
 			{
 				name: 'Export WOFF2 file',
 				icon: 'command_export',
-				note: preferredExportFormat === 'woff2' ? ['Ctrl', 'e'] : false,
+				note: preferredExportFormat === 'woff2' ? [shortcutKeyName(), 'e'] : false,
 				onClick: ioFont_exportWOFF2,
 			},
 			{ name: 'hr' },
@@ -186,7 +187,7 @@ function makeMenu(menuName) {
 			{
 				name: 'Export SVG font file',
 				icon: 'command_export',
-				note: ['Ctrl', 'g'],
+				note: [shortcutKeyName(), 'g'],
 				onClick: ioSVG_exportSVGfont,
 			},
 		]);

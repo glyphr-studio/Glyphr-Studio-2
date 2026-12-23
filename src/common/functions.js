@@ -746,3 +746,26 @@ export function niceAngleToRadians(angle) {
 	// log(`niceAngleToRadians`, 'end');
 	return radians;
 }
+
+// --------------------------------------------------------------
+// Platform
+// --------------------------------------------------------------
+
+/**
+ * Checks to see if this is a Mac, iPhone, or iPad
+ * @returns {Boolean}
+ */
+export function isApplePlatform() {
+	// @ts-expect-error 'property does exist'
+	const platform = navigator.userAgentData?.platform || navigator.platform || '';
+	return /mac|iphone|ipad|ipod/i.test(platform);
+}
+
+/**
+ * Gets the keyboard shortcut modifier key name for the current
+ * platform, '⌘' for Apple devices and 'Ctrl' for everything else
+ * @returns {String}
+ */
+export function shortcutKeyName() {
+	return isApplePlatform() ? '⌘' : 'Ctrl';
+}
